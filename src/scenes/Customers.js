@@ -3,7 +3,7 @@
 import Phaser from "phaser";
 import { drawDishIcon } from "./DishIcons";
 
-const PATIENCE = 90000;               // ms, same for every customer
+const PATIENCE = 120000;              // ms, same for every customer
 const ARRIVAL = { min: 5000, max: 12000 }; // random gap between arrivals
 const FIRST_ARRIVAL = 2000;
 const FOODS = ["PAV BHAJI", "ALOO PARATHA", "BOMBAY SANDWICH", "KANDA BHAJIYA"];
@@ -32,6 +32,8 @@ export default class Customers {
         this.slots = [null, null, null]; // one customer object or null
         this.nextIn = FIRST_ARRIVAL;     // ms to next arrival, null = none scheduled
         this.count = 0;
+        this.lastFood = null;            // food of the previous order (for variety)
+        this.lastWasChaiOnly = false;
 
         SLOT_X.forEach((x, i) => {
             const g = scene.add.graphics();
@@ -128,13 +130,25 @@ export default class Customers {
         this.scene.statusText.setText(`Customer ${customer.number} arrived.`);
     }
 
-    // A food item, chai only, or a food item with chai
+    // A food item, chai only, or a food item with chai, kept varied on purpose:
+    //  - never the same food as the previous customer
+    //  - never a food someone is still waiting for (unless there is no other choice)
+    //  - never two chai-only orders in a row
     newOrder() {
-        const food = Phaser.Math.RND.pick(FOODS);
         const r = Math.random();
-        if (r < 0.35) return [food];
-        if (r < 0.55) return ["CHAI"];
-        return [food, "CHAI"];
+        let type = r < 0.35 ? "food" : r < 0.55 ? "chai" : "both";
+
+        if (type === "chai" && this.lastWasChaiOnly) type = "both";
+        this.lastWasChaiOnly = type === "chai";
+        if (type === "chai") return ["CHAI"];
+
+        const waiting = this.slots.filter(Boolean).flatMap(c => c.order);
+        let pool = FOODS.filter(f => f !== this.lastFood && !waiting.includes(f));
+        if (pool.length === 0) pool = FOODS.filter(f => f !== this.lastFood);
+
+        const food = Phaser.Math.RND.pick(pool);
+        this.lastFood = food;
+        return type === "food" ? [food] : [food, "CHAI"];
     }
 
     serve(i) {

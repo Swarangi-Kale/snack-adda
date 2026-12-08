@@ -1,36 +1,8 @@
 // Aaloo Paratha: roll and stuff on the board, cook both sides on the tawa, plate.
 
-import Plate from "./Plate";
-
 const SIDE_1 = 8000;     // ms
 const SIDE_2 = 6000;
 const SPOT = { x: 470, y: 551 };   // rolling spot on the board
-
-function drawPlateFood(g, items, x, y) {
-    if (items.includes("PARATHA")) {
-        g.fillStyle(0xd99a45);
-        g.fillEllipse(x - 20, y - 5, 130, 80);
-        g.fillStyle(0xa8662c);
-        for (const [dx, dy] of [[-50, -10], [-30, 14], [-12, -22], [8, 6], [22, -12]]) {
-            g.fillEllipse(x + dx, y + dy, 14, 7);
-        }
-        g.fillStyle(0xffe27a, 0.5);
-        g.fillEllipse(x - 28, y - 10, 70, 34);
-    }
-    if (items.includes("CURD")) {
-        g.fillStyle(0x9a6a45);
-        g.fillCircle(x + 62, y - 30, 23);
-        g.fillStyle(0xfffaf0);
-        g.fillCircle(x + 62, y - 30, 18);
-    }
-    if (items.includes("PICKLE")) {
-        g.fillStyle(0xa2321c);
-        g.fillEllipse(x + 62, y + 30, 38, 24);
-        g.fillStyle(0x5c9e3f);
-        g.fillCircle(x + 54, y + 28, 4);
-        g.fillCircle(x + 70, y + 33, 4);
-    }
-}
 
 export default class Paratha {
     constructor(scene) {
@@ -58,20 +30,6 @@ export default class Paratha {
                 (sel.kind === "ingredient" && sel.id === "butter" && this.state === "flipped") ||
                 (sel.kind === "tawaItem" && sel.dish === "ALOO PARATHA" && this.state === "ready1"),
             ready: () => this.state === "ready1" || this.state === "done"
-        });
-
-        this.plate = new Plate(scene, {
-            x: 470, y: 449, scale: 0.64,
-            dish: "ALOO PARATHA",
-            label: "PARATHA\nPLATE",
-            mains: ["PARATHA"],
-            sides: ["CURD", "PICKLE"],
-            zones: {
-                "PARATHA": { dx: -20, dy: -5, w: 130, h: 80 },
-                "CURD": { dx: 62, dy: -30, w: 46, h: 46 },
-                "PICKLE": { dx: 62, dy: 30, w: 46, h: 32 }
-            },
-            draw: drawPlateFood
         });
     }
 
@@ -204,7 +162,8 @@ export default class Paratha {
             this.drawSpot();
             this.scene.clearSelection();
             this.refresh();
-            this.say("Paratha is on the tawa. Turn on the stove.");
+            this.switchStove();      // the stove switches on by itself
+            this.say("Paratha is on the tawa. The stove switched on! Side 1 is cooking.");
         }
     }
 
@@ -299,7 +258,7 @@ export default class Paratha {
             ready1: "Side 1 is done! Click the tawa to flip it, or the bin.",
             flipped: "Flipped. Select butter, then click the tawa.",
             cooking2: "Side 2 is cooking. Click the bin to throw it away.",
-            done: "Ready! Click the paratha plate, or the bin."
+            done: "Ready! Click a plate, or the bin."
         };
         this.say(hints[this.state]);
     }
@@ -308,7 +267,7 @@ export default class Paratha {
         if (this.state !== "done") {
             this.say("The paratha isn't cooked on both sides yet.");
         } else if (plate.has("PARATHA")) {
-            this.say("The plate already has a paratha. Serve or bin it first.");
+            this.say("This plate already has a paratha. Use another plate, or serve this one first.");
         } else {
             this.scene.clearSelection();
             plate.add("PARATHA");

@@ -1,8 +1,6 @@
 // Kanda Bhajiya: heat oil, chop onions, drop 8 portions, one flip, one removal.
 // The whole batch shares ONE timer at each step.
 
-import Plate from "./Plate";
-
 const HEAT = 8000;       // ms
 const FRY_1 = 8000;
 const FRY_2 = 8000;
@@ -12,24 +10,6 @@ const BOARD_MAX = 8;
 const BOARD = { x: 640, y: 420 };
 // Where each bhajiya sits in the oil, relative to the kadhai centre
 const PIECES = [[-60, -6], [-38, 8], [-30, -12], [-8, 4], [-2, -14], [22, 6], [34, -10], [56, 0]];
-
-function drawPlateFood(g, items, x, y) {
-    if (items.includes("KANDA BHAJIYA")) {
-        const balls = [[-64, -10], [-46, -26], [-44, 8], [-26, -12], [-22, 16], [-4, -26], [0, 2], [18, -12]];
-        for (const [dx, dy] of balls) {
-            g.fillStyle(0xa85a1c);
-            g.fillCircle(x + dx, y + dy, 11);
-            g.fillStyle(0xd98a2e);
-            g.fillCircle(x + dx - 2, y + dy - 3, 8);
-        }
-    }
-    if (items.includes("GREEN CHUTNEY")) {
-        g.fillStyle(0x9a6a45);
-        g.fillCircle(x + 62, y + 26, 22);
-        g.fillStyle(0x6bb04a);
-        g.fillCircle(x + 62, y + 26, 16);
-    }
-}
 
 export default class Bhajiya {
     constructor(scene) {
@@ -59,19 +39,6 @@ export default class Bhajiya {
                     this.state === "hot" && this.chopped > 0) ||
                 (sel.kind === "tawaItem" && sel.dish === "KANDA BHAJIYA" && this.state === "ready1"),
             ready: () => this.state === "ready1" || this.state === "done"
-        });
-
-        this.plate = new Plate(scene, {
-            x: 810, y: 449, scale: 0.64,
-            dish: "KANDA BHAJIYA",
-            label: "BHAJIYA\nPLATE",
-            mains: ["KANDA BHAJIYA"],
-            sides: ["GREEN CHUTNEY"],
-            zones: {
-                "KANDA BHAJIYA": { dx: -24, dy: -4, w: 100, h: 70 },
-                "GREEN CHUTNEY": { dx: 62, dy: 26, w: 44, h: 44 }
-            },
-            draw: drawPlateFood
         });
     }
 
@@ -181,7 +148,8 @@ export default class Bhajiya {
             this.state = "oil";
             this.scene.clearSelection();
             this.refresh();
-            this.say("Oil added. Turn on the stove.");
+            this.switchStove();      // the stove switches on by itself
+            this.say("Oil added. The stove switched on and the oil is heating. Chop onions meanwhile.");
         }
     }
 
@@ -294,7 +262,7 @@ export default class Bhajiya {
             fry1: "Side 1 is frying. Click the bin to throw them away.",
             ready1: "Side 1 is done! Click the kadhai to flip the batch, or the bin.",
             fry2: "The other side is frying. Click the bin to throw them away.",
-            done: "Ready! Click the bhajiya plate, or the bin."
+            done: "Ready! Click a plate, or the bin."
         };
         this.say(hints[this.state]);
     }
@@ -303,7 +271,7 @@ export default class Bhajiya {
         if (this.state !== "done") {
             this.say("The bhajiyas aren't fully fried yet.");
         } else if (plate.has("KANDA BHAJIYA")) {
-            this.say("The plate already has bhajiyas. Serve or bin them first.");
+            this.say("This plate already has bhajiyas. Use another plate, or serve this one first.");
         } else {
             this.scene.clearSelection();
             plate.add("KANDA BHAJIYA");

@@ -5,6 +5,7 @@ import Sandwich from "./Sandwich";
 import Bhajiya from "./Bhajiya";
 import Counter from "./Counter";
 import Bin from "./Bin";
+import Plate from "./Plate";
 import Customers from "./Customers";
 import { drawDishIcon } from "./DishIcons";
 import { RECIPES } from "./Recipes";
@@ -43,6 +44,11 @@ export default class GameScene extends Phaser.Scene {
         this.paratha = new Paratha(this);
         this.sandwich = new Sandwich(this);
         this.bhajiya = new Bhajiya(this);
+
+        // Four identical plates on the board. Any of them can hold any dish.
+        this.plates = [[470, 347], [470, 449], [810, 347], [810, 449]]
+            .map(([x, y]) => new Plate(this, { x, y, scale: 0.64 }));
+
         this.counter = new Counter(this);
         this.customers = new Customers(this);
         this.hintLayer = this.add.graphics().setDepth(30);   // rings and highlights on top

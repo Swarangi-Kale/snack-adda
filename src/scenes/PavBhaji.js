@@ -1,7 +1,5 @@
 // Pav Bhaji: tawa cooking with two independent timers, plus its plate.
 
-import Plate from "./Plate";
-
 const COOK_TIME = { "PAV": 8000, "PREPARED BHAJI": 12000 }; // milliseconds
 // Clickable spots on the tawa (butter first so bhaji and pav sit on top of it)
 const SPOT = {
@@ -10,33 +8,6 @@ const SPOT = {
     "PAV": { x: 249, y: 338, w: 96, h: 46 }
 };
 const short = name => name.replace("PREPARED ", "");
-
-function drawPlateFood(g, items, x, y) {
-    if (items.includes("PREPARED BHAJI")) {
-        g.fillStyle(0xc4471f);
-        g.fillEllipse(x - 40, y, 90, 66);
-        g.fillStyle(0xe8692c);
-        g.fillEllipse(x - 40, y - 4, 66, 44);
-    }
-    if (items.includes("PAV")) {
-        for (const dy of [-36, 4]) {
-            g.fillStyle(0xb8742f);
-            g.fillRoundedRect(x + 20, y + dy, 52, 34, 11);
-            g.fillStyle(0xf2c87e);
-            g.fillRoundedRect(x + 24, y + dy + 1, 44, 26, 9);
-        }
-    }
-    if (items.includes("LEMON")) {
-        g.fillStyle(0xf4d03f);
-        g.fillEllipse(x - 8, y + 44, 34, 22);
-    }
-    if (items.includes("CHOPPED ONION")) {
-        g.fillStyle(0xb0598f);
-        for (const [dx, dy] of [[-52, -44], [-40, -48], [-30, -40], [-44, -36]]) {
-            g.fillRoundedRect(x + dx, y + dy, 10, 10, 3);
-        }
-    }
-}
 
 export default class PavBhaji {
     constructor(scene) {
@@ -56,21 +27,6 @@ export default class PavBhaji {
                 sel.allowedStations.includes("pav-bhaji") &&
                 !this.stoveOn && !this.contents.includes(sel.name),
             ready: () => this.stoveOn && Object.values(this.timeLeft).some(t => t === 0)
-        });
-
-        this.plate = new Plate(scene, {
-            x: 470, y: 347, scale: 0.64,
-            dish: "PAV BHAJI",
-            label: "PAV BHAJI\nPLATE",
-            mains: ["PAV", "PREPARED BHAJI"],
-            sides: ["LEMON", "CHOPPED ONION"],
-            zones: {
-                "PAV": { dx: 46, dy: 1, w: 56, h: 76 },
-                "PREPARED BHAJI": { dx: -40, dy: 0, w: 92, h: 66 },
-                "LEMON": { dx: -8, dy: 44, w: 38, h: 24 },
-                "CHOPPED ONION": { dx: -41, dy: -40, w: 34, h: 24 }
-            },
-            draw: drawPlateFood
         });
     }
 
@@ -103,7 +59,12 @@ export default class PavBhaji {
             this.contents.push(sel.name);
             scene.clearSelection();
             this.refresh();
-            this.say(`${sel.name} added to the tawa.`);
+            if (this.missing.length === 0) {
+                this.startCooking();     // everything is on: the stove switches on by itself
+                this.say("Everything is on the tawa. The stove switched on! Pav and bhaji are cooking.");
+            } else {
+                this.say(`${sel.name} added to the tawa.`);
+            }
         }
     }
 
@@ -113,14 +74,22 @@ export default class PavBhaji {
             return;
         }
 
-        const missing = ["BUTTER", "PREPARED BHAJI", "PAV"]
-            .filter(name => !this.contents.includes(name));
-
-        if (missing.length > 0) {
-            this.say(`Add ${missing.join(", ")} first.`);
+        if (this.missing.length > 0) {
+            this.say(`Add ${this.missing.join(", ")} first.`);
             return;
         }
 
+        this.startCooking();
+    }
+
+    // What the tawa still needs before it can cook
+    get missing() {
+        return ["BUTTER", "PREPARED BHAJI", "PAV"]
+            .filter(name => !this.contents.includes(name));
+    }
+
+    // Lights the stove: from the switch, or automatically once everything is on the tawa
+    startCooking() {
         this.stoveOn = true;
         this.timeLeft = { ...COOK_TIME };
         this.setSwitch(true);
@@ -169,7 +138,7 @@ export default class PavBhaji {
         } else if (!this.isReady(name)) {
             this.say(`${short(name)} is still cooking.`);
         } else if (plate.has(name)) {
-            this.say(`The plate already has ${short(name)}. Serve or bin it first.`);
+            this.say(`This plate already has ${short(name)}. Use another plate, or serve this one first.`);
         } else {
             this.scene.clearSelection();
             plate.add(name);

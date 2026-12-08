@@ -1,7 +1,5 @@
 // Bombay Sandwich: build it on the assembly spot, grill both sides, cut and plate.
 
-import Plate from "./Plate";
-
 const SIDE_1 = 7000;     // ms
 const SIDE_2 = 6000;
 const SPOT = { x: 810, y: 551 };           // assembly spot on the board
@@ -12,20 +10,6 @@ const LAYER_COLOR = {
     "TOMATO": 0xd9432c, "CHOPPED ONION": 0xb0598f, "CUCUMBER": 0x9bd36b,
     "CHEESE": 0xffd23f
 };
-
-function drawPlateFood(g, items, x, y) {
-    if (!items.includes("BOMBAY SANDWICH")) return;
-    // Cut into two triangles
-    g.fillStyle(0xe3b565);
-    g.fillTriangle(x - 66, y - 38, x + 50, y - 38, x - 66, y + 28);
-    g.fillTriangle(x + 66, y - 28, x + 66, y + 38, x - 50, y + 38);
-    g.lineStyle(5, 0x6bb04a);
-    g.lineBetween(x + 40, y - 34, x - 62, y + 20);
-    g.lineBetween(x + 62, y + 28, x - 40, y + 34);
-    g.lineStyle(3, 0xa66a2d);
-    g.strokeTriangle(x - 66, y - 38, x + 50, y - 38, x - 66, y + 28);
-    g.strokeTriangle(x + 66, y - 28, x + 66, y + 38, x - 50, y + 38);
-}
 
 export default class Sandwich {
     constructor(scene) {
@@ -54,16 +38,6 @@ export default class Sandwich {
                 (sel.kind === "rawSandwich" && this.state === "empty" && this.closed) ||
                 (sel.kind === "tawaItem" && sel.dish === "BOMBAY SANDWICH" && this.state === "ready1"),
             ready: () => this.state === "ready1" || this.state === "done"
-        });
-
-        this.plate = new Plate(scene, {
-            x: 810, y: 347, scale: 0.64,
-            dish: "BOMBAY SANDWICH",
-            label: "SANDWICH\nPLATE",
-            mains: ["BOMBAY SANDWICH"],
-            sides: [],
-            zones: { "BOMBAY SANDWICH": { dx: 0, dy: 0, w: 140, h: 80 } },
-            draw: drawPlateFood
         });
     }
 
@@ -219,7 +193,8 @@ export default class Sandwich {
             this.resetSpot();
             this.scene.clearSelection();
             this.refresh();
-            this.say("Sandwich is on the grill. Turn on the stove.");
+            this.switchStove();      // the grill switches on by itself
+            this.say("Sandwich is on the grill. It switched on! Side 1 is cooking.");
         }
     }
 
@@ -292,7 +267,7 @@ export default class Sandwich {
             cooking1: "Side 1 is cooking. Click the bin to throw it away.",
             ready1: "Side 1 is done! Click the grill to flip it, or the bin.",
             cooking2: "Side 2 is cooking. Click the bin to throw it away.",
-            done: "Ready! Click the sandwich plate (it gets cut), or the bin."
+            done: "Ready! Click a plate (it gets cut), or the bin."
         };
         this.say(hints[this.state]);
     }
@@ -301,7 +276,7 @@ export default class Sandwich {
         if (this.state !== "done") {
             this.say("The sandwich isn't grilled on both sides yet.");
         } else if (plate.has("BOMBAY SANDWICH")) {
-            this.say("The plate already has a sandwich. Serve or bin it first.");
+            this.say("This plate already has a sandwich. Use another plate, or serve this one first.");
         } else {
             this.scene.clearSelection();
             plate.add("BOMBAY SANDWICH");
@@ -378,4 +353,4 @@ export default class Sandwich {
             }
         }
     }
-}   
+}
